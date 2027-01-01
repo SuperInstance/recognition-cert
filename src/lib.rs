@@ -60,11 +60,13 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+pub mod battery;
 pub mod certificate;
 pub mod golden;
 pub mod verdict;
 
-pub use certificate::{issue, parse, seal, verify, Report};
+pub use battery::{fixture_for, BatteryFixture, BATTERY};
+pub use certificate::{issue, issue_for, parse, seal, verify, verify_for, Report};
 pub use golden::{
     CLAIM_CLASS, CONCEPT_REFERENTIAL_STEPS, FROZEN_CONCEPTS, LIFE_ROOT, TOTAL_STEPS,
     TRAINED_CONCEPTS,

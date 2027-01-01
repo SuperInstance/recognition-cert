@@ -58,13 +58,13 @@ dependencies = [
 
 [[package]]
 name = "first-life"
-version = "0.1.1"
+version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4f9ece5478621148f2801bcbfd34e4190fa730a9b4e56921dcf3732b19d41d4b"
+checksum = "16a44972a2c9bf9d0c3c83b42e5f0ea7754cb7dd542494814d487381b3b78b5e"
 dependencies = [
  "dianoia",
  "honest-core",
- "receipt-ledger",
+ "receipt-ledger 0.2.0",
 ]
 
 [[package]]
@@ -93,13 +93,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "receipt-ledger"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f25cc6a971ff1c4c620f8876531de62ddb882d1da616e8763c4882409bc24269"
+dependencies = [
+ "honest-core",
+ "weight-journal",
+]
+
+[[package]]
 name = "recognition-cert"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "determinism-cert",
  "first-life",
  "honest-core",
- "receipt-ledger",
+ "receipt-ledger 0.1.0",
 ]
 
 [[package]]

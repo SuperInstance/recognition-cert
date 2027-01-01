@@ -19,10 +19,12 @@
 //! believed. Then the scope is checked: this certificate is a
 //! within-architecture certificate, and a document that claims N6
 //! cross-model voice is refused outright, because N6 is unverified. Then the
-//! event is re-run, the class is re-derived from the raw evidence, and the
-//! stored class, rates and verdict are compared with the re-derived ones.
-//! Only then are the envelopes opened and re-derived.
+//! stored event is checked against the life being re-run, the event is
+//! re-run, the class is re-derived from the raw evidence, and the stored
+//! class, rates and verdict are compared with the re-derived ones. Only then
+//! are the envelopes opened and re-derived.
 
+use crate::battery::{self, BatteryFixture};
 use crate::golden;
 use crate::verdict::{ArmDerivation, ClaimClass, Derivation, Rate};
 
@@ -184,10 +186,14 @@ struct Measurement {
 /// Run the recognition event and the two plantings, and read off everything
 /// the certificate carries.
 fn measure() -> Result<Measurement, String> {
-    let cfg = LifeConfig::bandit();
-    let recognition = recognize(&cfg)?;
-    let a = run_life(&cfg)?;
-    let b = run_life(&cfg)?;
+    measure_cfg(&LifeConfig::bandit())
+}
+
+/// Run one configured life twice and read off the recognition measurement.
+fn measure_cfg(cfg: &LifeConfig) -> Result<Measurement, String> {
+    let recognition = recognize(cfg)?;
+    let a = run_life(cfg)?;
+    let b = run_life(cfg)?;
     Ok(Measurement {
         recognition,
         root_a: a.ledger.root(),
@@ -400,6 +406,109 @@ pub fn issue() -> Result<Json, String> {
     Ok(seal(&document))
 }
 
+/// Issue a certificate for one pinned battery life.
+///
+/// The pinned bandit seed-1 event uses [`issue`], so that document stays the
+/// 0.1.1 certificate. Any other config must be one of the six battery lives.
+pub fn issue_for(cfg: &LifeConfig) -> Result<Json, String> {
+    if battery::is_pinned_event(cfg) {
+        return issue();
+    }
+    let fixture = battery::fixture_for(cfg).ok_or_else(|| {
+        format!(
+            "recognition-cert issues only the six pinned battery lives; {} seed {} is not one of them",
+            cfg.world, cfg.seed
+        )
+    })?;
+    let measured = measure_cfg(cfg)?;
+    let class = ClaimClass::derive(
+        measured.recognition.reconstituted,
+        measured.recognition.voice_concept_referential,
+        measured.recognition.frozen_concepts,
+        measured.total_steps,
+    );
+    if class != ClaimClass::VoiceRecognized {
+        return Err(format!(
+            "the {} seed {} event earned {}, so there is no recognized voice to certify",
+            cfg.world,
+            cfg.seed,
+            class.as_str()
+        ));
+    }
+    let root = receipt_ledger::digest_hex(&measured.root_a);
+    if root != fixture.root {
+        return Err(format!(
+            "the {} seed {} root {root} does not match the pinned root {}",
+            cfg.world, cfg.seed, fixture.root
+        ));
+    }
+    let document = build_for(cfg, &measured, class)?;
+    Ok(seal(&document))
+}
+
+fn build_for(cfg: &LifeConfig, measured: &Measurement, class: ClaimClass) -> Result<Json, String> {
+    let rate = Rate::new(
+        measured.concept_referential_steps as u64,
+        measured.total_steps as u64,
+    );
+    let event = Json::Obj(vec![
+        ("world".into(), Json::Str(cfg.world.clone())),
+        ("seed".into(), Json::Int(cfg.seed as i128)),
+        ("sessions".into(), Json::Int(cfg.sessions as i128)),
+        ("evals".into(), Json::Int(cfg.evals as i128)),
+        ("plantings".into(), Json::Int(golden::PLANTINGS as i128)),
+    ]);
+    let claim = Json::Obj(vec![
+        ("class".into(), Json::Str(class.as_str().to_string())),
+        ("scope".into(), Json::Str(SCOPE.to_string())),
+        ("fixture_kind".into(), Json::Str("measured".into())),
+    ]);
+    let rates = Json::Obj(vec![
+        (
+            "trained_concepts".into(),
+            Json::Int(measured.recognition.trained_concepts as i128),
+        ),
+        (
+            "frozen_concepts".into(),
+            Json::Int(measured.recognition.frozen_concepts as i128),
+        ),
+        ("concept_referential_steps".into(), rate_json(rate)),
+    ]);
+    let arms = Json::Obj(vec![
+        (ARM_RECONSTITUTION.into(), reconstitution_arm(measured)?),
+        (ARM_FROZEN_CONTROL.into(), frozen_control_arm(measured)?),
+    ]);
+    let notes = format!(
+        "measured by running the recognition event on the {} niche with seed {}: two plantings of the same niche and one frozen blank mind; the frozen control is the discriminating control, and it is what makes the claim specific to the developing mind; N6 cross-model voice is out of scope here and unverified",
+        cfg.world, cfg.seed
+    );
+    let provenance = Json::Obj(vec![
+        ("crate".into(), Json::Str(PLATFORM.to_string())),
+        ("world".into(), Json::Str(cfg.world.clone())),
+        ("seed".into(), Json::Int(cfg.seed as i128)),
+        ("notes".into(), Json::Str(notes)),
+    ]);
+    Ok(Json::Obj(vec![
+        ("schema".into(), Json::Str(SCHEMA.to_string())),
+        ("scope".into(), Json::Str(SCOPE.to_string())),
+        (N6_FIELD.into(), Json::Bool(false)),
+        ("event".into(), event),
+        ("claim".into(), claim),
+        ("rates".into(), rates),
+        ("arms".into(), arms),
+        (
+            "verdict".into(),
+            verdict_json(
+                class,
+                measured.recognition.reconstituted,
+                measured.recognition.voice_concept_referential,
+                true,
+            ),
+        ),
+        ("provenance".into(), provenance),
+    ]))
+}
+
 /// Parse a certificate document from text.
 pub fn parse(text: &str) -> Result<Json, String> {
     parse_json(text)
@@ -604,6 +713,50 @@ pub fn verify(document: &Json) -> Report {
     }
 }
 
+fn stored_str(document: &Json, path: &[&str], what: &str) -> Result<String, RefusalInfo> {
+    let mut node = document;
+    for key in path {
+        node = node.get(key).ok_or_else(|| {
+            refuse(
+                Refusal::Malformed,
+                format!("the certificate states no {what}"),
+            )
+        })?;
+    }
+    node.as_str().map(|value| value.to_string()).ok_or_else(|| {
+        refuse(
+            Refusal::Malformed,
+            format!("the certificate's {what} is not text"),
+        )
+    })
+}
+
+fn check_stored_event(
+    document: &Json,
+    world: &str,
+    seed: i128,
+    sessions: i128,
+    evals: i128,
+) -> Result<(), RefusalInfo> {
+    let stored_world = stored_str(document, &["event", "world"], "event world")?;
+    let stored_seed = stored_i128(document, &["event", "seed"], "event seed")?;
+    let stored_sessions = stored_i128(document, &["event", "sessions"], "event sessions")?;
+    let stored_evals = stored_i128(document, &["event", "evals"], "event evals")?;
+    if stored_world != world
+        || stored_seed != seed
+        || stored_sessions != sessions
+        || stored_evals != evals
+    {
+        return Err(refuse(
+            Refusal::Inconsistent,
+            format!(
+                "the certificate names {stored_world} seed {stored_seed} ({stored_sessions} sessions, {stored_evals} evals), but this check re-runs {world} seed {seed} ({sessions} sessions, {evals} evals)"
+            ),
+        ));
+    }
+    Ok(())
+}
+
 fn stored_i128(document: &Json, path: &[&str], what: &str) -> Result<i128, RefusalInfo> {
     let mut node = document;
     for (index, key) in path.iter().enumerate() {
@@ -745,7 +898,7 @@ fn check_pinned(measured: &Measurement, class: ClaimClass) -> Result<(), Refusal
     Ok(())
 }
 
-fn verify_inner(document: &Json) -> Result<Derivation, RefusalInfo> {
+fn check_header(document: &Json) -> Result<(), RefusalInfo> {
     // ---- the schema
     if document.get("schema").and_then(|v| v.as_str()) != Some(SCHEMA) {
         return Err(refuse(
@@ -779,14 +932,20 @@ fn verify_inner(document: &Json) -> Result<Derivation, RefusalInfo> {
             format!("the scope must be {SCOPE}"),
         ));
     }
+    Ok(())
+}
 
-    // ---- the arms
-    let arms = document
-        .get("arms")
-        .and_then(|a| a.as_obj())
-        .ok_or_else(|| refuse(Refusal::Malformed, "the certificate has no arms"))?;
-    let reconstitution = arm_object(arms, ARM_RECONSTITUTION)?;
-    let frozen = arm_object(arms, ARM_FROZEN_CONTROL)?;
+fn verify_inner(document: &Json) -> Result<Derivation, RefusalInfo> {
+    check_header(document)?;
+
+    // ---- the stored event must be the pinned bandit seed-1 life
+    check_stored_event(
+        document,
+        golden::WORLD,
+        golden::SEED as i128,
+        golden::SESSIONS as i128,
+        golden::EVALS as i128,
+    )?;
 
     // ---- the event, re-run
     let measured = measure().map_err(|e| {
@@ -795,6 +954,171 @@ fn verify_inner(document: &Json) -> Result<Derivation, RefusalInfo> {
             format!("the event could not be re-run: {e}"),
         )
     })?;
+    let derivation = compare_measured(document, &measured, golden::WORLD)?;
+    check_pinned(&measured, derivation.claim_class)?;
+    Ok(derivation)
+}
+
+/// Verify a certificate against one pinned battery life.
+///
+/// The requested config must be one of the six battery lives. The stored
+/// event must name that same life. A wrong-seed or wrong-niche request is
+/// refused, and a life is never recognized as another life.
+pub fn verify_for(document: &Json, cfg: &LifeConfig) -> Report {
+    match verify_for_inner(document, cfg) {
+        Ok(derivation) => {
+            let detail = format!(
+                "the certificate re-derives to {} on a within-architecture voice, with a frozen control that fires",
+                derivation.claim_class
+            );
+            Report {
+                verdict: Verdict::Accept,
+                derivation: Some(derivation),
+                detail,
+            }
+        }
+        Err(info) => Report {
+            verdict: Verdict::Refuse {
+                why: info.why,
+                cert: info.cert,
+            },
+            derivation: None,
+            detail: info.detail,
+        },
+    }
+}
+
+fn verify_for_inner(document: &Json, cfg: &LifeConfig) -> Result<Derivation, RefusalInfo> {
+    check_header(document)?;
+    let fixture = battery::fixture_for(cfg).ok_or_else(|| {
+        refuse(
+            Refusal::UncertifiedClaim,
+            format!(
+                "recognition-cert verifies only the six pinned battery lives; {} seed {} is not one of them",
+                cfg.world, cfg.seed
+            ),
+        )
+    })?;
+    check_stored_event(
+        document,
+        &cfg.world,
+        cfg.seed as i128,
+        cfg.sessions as i128,
+        cfg.evals as i128,
+    )?;
+    if battery::is_pinned_event(cfg) {
+        return verify_inner(document);
+    }
+    let measured = measure_cfg(cfg).map_err(|e| {
+        refuse(
+            Refusal::Inconsistent,
+            format!("the event could not be re-run: {e}"),
+        )
+    })?;
+    let derivation = compare_measured(document, &measured, &cfg.world)?;
+    check_fixture(&measured, derivation.claim_class, fixture)?;
+    Ok(derivation)
+}
+
+fn check_fixture(
+    measured: &Measurement,
+    class: ClaimClass,
+    fixture: &BatteryFixture,
+) -> Result<(), RefusalInfo> {
+    if class != ClaimClass::VoiceRecognized {
+        return Err(refuse(
+            Refusal::Inconsistent,
+            format!(
+                "the re-derived {} seed {} class {} is not a recognized voice",
+                fixture.world,
+                fixture.seed,
+                class.as_str()
+            ),
+        ));
+    }
+    if !measured.recognition.reconstituted {
+        return Err(refuse(
+            Refusal::Inconsistent,
+            format!(
+                "the {} seed {} life did not reconstitute",
+                fixture.world, fixture.seed
+            ),
+        ));
+    }
+    if measured.recognition.frozen_concepts != 0 {
+        return Err(refuse(
+            Refusal::UncertifiedClaim,
+            format!(
+                "the frozen control also developed ({} concepts), so the recognition is not justified",
+                measured.recognition.frozen_concepts
+            ),
+        ));
+    }
+    let root = receipt_ledger::digest_hex(&measured.root_a);
+    if root != fixture.root {
+        return Err(refuse(
+            Refusal::Inconsistent,
+            format!(
+                "the re-derived {} seed {} root {root} does not match the pinned root {}",
+                fixture.world, fixture.seed, fixture.root
+            ),
+        ));
+    }
+    if measured.identity_before != fixture.identity_before
+        || measured.identity_after != fixture.identity_after
+    {
+        return Err(refuse(
+            Refusal::Inconsistent,
+            format!(
+                "the re-derived {} seed {} identity digests do not match the pinned measurement",
+                fixture.world, fixture.seed
+            ),
+        ));
+    }
+    if measured.recognition.trained_concepts != fixture.trained_concepts {
+        return Err(refuse(
+            Refusal::Inconsistent,
+            format!(
+                "the re-trained {} seed {} mind admitted {} concepts, not the pinned {}",
+                fixture.world,
+                fixture.seed,
+                measured.recognition.trained_concepts,
+                fixture.trained_concepts
+            ),
+        ));
+    }
+    if measured.concept_referential_steps != fixture.concept_referential_steps
+        || measured.total_steps != fixture.total_steps
+    {
+        return Err(refuse(
+            Refusal::Inconsistent,
+            format!(
+                "the re-derived {} seed {} voice is {} concept-referential steps of {}, not the pinned {} of {}",
+                fixture.world,
+                fixture.seed,
+                measured.concept_referential_steps,
+                measured.total_steps,
+                fixture.concept_referential_steps,
+                fixture.total_steps
+            ),
+        ));
+    }
+    Ok(())
+}
+
+fn compare_measured(
+    document: &Json,
+    measured: &Measurement,
+    world: &str,
+) -> Result<Derivation, RefusalInfo> {
+    // ---- the arms
+    let arms = document
+        .get("arms")
+        .and_then(|a| a.as_obj())
+        .ok_or_else(|| refuse(Refusal::Malformed, "the certificate has no arms"))?;
+    let reconstitution = arm_object(arms, ARM_RECONSTITUTION)?;
+    let frozen = arm_object(arms, ARM_FROZEN_CONTROL)?;
+
     let derived_class = ClaimClass::derive(
         measured.recognition.reconstituted,
         measured.recognition.voice_concept_referential,
@@ -1008,13 +1332,10 @@ fn verify_inner(document: &Json) -> Result<Derivation, RefusalInfo> {
         ));
     }
 
-    // ---- the pinned measurement
-    check_pinned(&measured, derived_class)?;
-
     let mut notes = Vec::new();
     notes.push(format!(
         "two plantings of the {} niche produced the same chain root: {}",
-        golden::WORLD,
+        world,
         receipt_ledger::digest_hex(&measured.root_a)
     ));
     notes.push(format!(

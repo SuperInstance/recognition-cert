@@ -1,0 +1,162 @@
+ROOTGATE recognition-cert msrv=1.77.0 feat=none src=/home/proart/tmp/wt-grok7-recog/.research-cache/rnd/recognition-cert
+--- prereg sidecars
+/home/proart/tmp/wt-grok7-recog/.research-cache/rnd/recognition-cert/PRE-REGISTRATION.md: OK
+--- prereg md hashes
+4c8118dadc8f46ddc7c0023ee496e8ebd6e6d646efca86484b6364cfdbf5755e  PRE-REGISTRATION.md
+=== stable_test
+   Compiling chess-core v0.1.0
+   Compiling weight-journal v0.1.2
+   Compiling honest-core v0.1.2
+   Compiling plato-room-core v0.1.0
+   Compiling receipt-ledger v0.2.0
+   Compiling dianoia-core v0.2.0
+   Compiling receipt-ledger v0.1.0
+   Compiling determinism-cert v0.1.3
+   Compiling dianoia-worlds v0.2.0
+   Compiling dianoia-host v0.2.0
+   Compiling dianoia v0.2.0
+   Compiling first-life v0.1.2
+   Compiling recognition-cert v0.1.2 (/home/proart/tmp/rootgate/recognition-cert)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.22s
+     Running unittests src/lib.rs (target/debug/deps/recognition_cert-58c37794aba4c736)
+
+running 3 tests
+test golden::tests::the_frozen_control_holds_nothing ... ok
+test golden::tests::the_pinned_rate_is_the_pinned_steps ... ok
+test golden::tests::the_pinned_root_is_a_digest ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/battery.rs (target/debug/deps/battery-920e3ab44cadbae5)
+
+running 4 tests
+test a_wrong_niche_life_is_refused ... ok
+test an_unpinned_life_is_not_issued ... ok
+test a_wrong_seed_life_is_refused ... ok
+test each_battery_life_is_recognized_with_its_pinned_root ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.07s
+
+     Running tests/certificate.rs (target/debug/deps/certificate-cd1f7dced2e4bc9c)
+
+running 19 tests
+test a_document_that_is_not_a_certificate_is_refused ... ok
+test the_crate_forbids_unsafe_code_and_declares_its_msrv ... ok
+test a_tampered_integrity_digest_is_refused ... ok
+test the_certificate_carries_no_floats ... ok
+test the_certificate_names_the_class_and_the_scope ... ok
+test an_n6_cross_model_claim_is_refused ... ok
+test the_reconstitution_arm_re_derives_a_pass ... ok
+test the_frozen_control_arm_re_derives_a_fail ... ok
+test the_pinned_event_verifies_as_a_recognized_voice ... ok
+test a_forged_control_that_stops_discriminating_is_refused ... ok
+test the_summary_pairs_every_rate_with_its_denominator ... ok
+test an_altered_certificate_fails_its_integrity_digest ... ok
+test a_certificate_without_an_integrity_digest_is_refused ... ok
+test a_certificate_that_claims_another_scope_is_refused ... ok
+test the_pinned_measurement_is_the_measured_one ... ok
+test a_frozen_control_that_also_developed_is_refused ... ok
+test a_doctored_verdict_is_refused ... ok
+test the_certificate_round_trips_through_text ... ok
+test a_forged_claim_class_is_refused ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.97s
+
+   Doc-tests recognition_cert
+
+running 3 tests
+test src/lib.rs - (line 52) ... ok
+test src/lib.rs - ReadmeDoctests (line 131) ... ok
+test src/lib.rs - ReadmeDoctests (line 143) ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.27s
+
+stable_test_EXIT=0
+=== msrv_test
+   Compiling chess-core v0.1.0
+   Compiling honest-core v0.1.2
+   Compiling plato-room-core v0.1.0
+   Compiling weight-journal v0.1.2
+   Compiling dianoia-core v0.2.0
+   Compiling dianoia-worlds v0.2.0
+   Compiling dianoia-host v0.2.0
+   Compiling dianoia v0.2.0
+   Compiling receipt-ledger v0.2.0
+   Compiling receipt-ledger v0.1.0
+   Compiling first-life v0.1.2
+   Compiling determinism-cert v0.1.3
+   Compiling recognition-cert v0.1.2 (/home/proart/tmp/rootgate/recognition-cert)
+    Finished test [unoptimized + debuginfo] target(s) in 44.78s
+     Running unittests src/lib.rs (target/debug/deps/recognition_cert-4cefcce64c108c9a)
+
+running 3 tests
+test golden::tests::the_pinned_rate_is_the_pinned_steps ... ok
+test golden::tests::the_frozen_control_holds_nothing ... ok
+test golden::tests::the_pinned_root_is_a_digest ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/battery.rs (target/debug/deps/battery-52f0c09ceadff6f9)
+
+running 4 tests
+test an_unpinned_life_is_not_issued ... ok
+test a_wrong_niche_life_is_refused ... ok
+test a_wrong_seed_life_is_refused ... ok
+test each_battery_life_is_recognized_with_its_pinned_root ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s
+
+     Running tests/certificate.rs (target/debug/deps/certificate-ffcf2eb37ad50efb)
+
+running 19 tests
+test a_document_that_is_not_a_certificate_is_refused ... ok
+test the_crate_forbids_unsafe_code_and_declares_its_msrv ... ok
+test the_reconstitution_arm_re_derives_a_pass ... ok
+test the_certificate_carries_no_floats ... ok
+test an_altered_certificate_fails_its_integrity_digest ... ok
+test a_tampered_integrity_digest_is_refused ... ok
+test the_frozen_control_arm_re_derives_a_fail ... ok
+test a_certificate_that_claims_another_scope_is_refused ... ok
+test an_n6_cross_model_claim_is_refused ... ok
+test the_certificate_names_the_class_and_the_scope ... ok
+test a_certificate_without_an_integrity_digest_is_refused ... ok
+test a_doctored_verdict_is_refused ... ok
+test the_pinned_event_verifies_as_a_recognized_voice ... ok
+test the_summary_pairs_every_rate_with_its_denominator ... ok
+test a_forged_claim_class_is_refused ... ok
+test a_forged_control_that_stops_discriminating_is_refused ... ok
+test a_frozen_control_that_also_developed_is_refused ... ok
+test the_pinned_measurement_is_the_measured_one ... ok
+test the_certificate_round_trips_through_text ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+
+   Doc-tests recognition_cert
+
+running 3 tests
+test src/lib.rs - (line 52) ... ok
+test src/lib.rs - ReadmeDoctests (line 143) ... ok
+test src/lib.rs - ReadmeDoctests (line 131) ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+
+msrv_test_EXIT=0
+=== clippy1101
+    Checking chess-core v0.1.0
+    Checking weight-journal v0.1.2
+    Checking honest-core v0.1.2
+    Checking plato-room-core v0.1.0
+    Checking receipt-ledger v0.2.0
+    Checking dianoia-core v0.2.0
+    Checking receipt-ledger v0.1.0
+    Checking determinism-cert v0.1.3
+    Checking dianoia-worlds v0.2.0
+    Checking dianoia-host v0.2.0
+    Checking dianoia v0.2.0
+    Checking first-life v0.1.2
+    Checking recognition-cert v0.1.2 (/home/proart/tmp/rootgate/recognition-cert)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.86s
+clippy1101_EXIT=0
+=== fmt
+fmt_EXIT=0
+SUMMARY recognition-cert feat=none stable=0 msrv=0 clippy=0 fmt=0 prereg=0

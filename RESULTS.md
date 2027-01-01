@@ -181,3 +181,83 @@ seeds, or other lengths.
 says what was measured: which concepts a mind admitted, whether its reasons
 named them, and whether the understanding came back when the mind was planted
 again.
+
+---
+
+# recognition-cert 0.1.2 — RESULTS
+
+PRE-REGISTRATION sha256, frozen before the first test of this patch and still
+matching: `4c8118dadc8f46ddc7c0023ee496e8ebd6e6d646efca86484b6364cfdbf5755e`.
+
+## 8. What 0.1.2 adds
+
+Additive within-architecture recognition fixtures over the six published
+first-life 0.1.2 battery lives. `issue()` and `verify()` stay the pinned
+bandit seed-1 path. `issue_for` and `verify_for` issue and check one of the
+six lives. A life is recognized only when the class is `VoiceRecognized` and
+the re-run chain root equals the pin for that world and seed.
+
+N6 cross-model recognition stays research. A document that claims it stays
+refused. Recognition instrument battery v2 remains NOT-ACCEPTED. Persistence
+through receipt-ledger is not in this patch. `[design]`
+
+Composition: first-life `=0.1.2`, honest-core `=0.1.2`, determinism-cert
+`=0.1.3`, receipt-ledger `=0.1.0`. first-life 0.1.2 itself pulls
+receipt-ledger 0.2.0, so the lock holds both ledger versions. The committed
+lockfile is version 3.
+
+## 9. The battery, measured
+
+[measured] Each of the six lives issued, verified as `VoiceRecognized`,
+reconstituted, frozen control 0, and matched its published root:
+
+| world | seed | root | concepts | concept-referential |
+|---|---|---|---|---|
+| bandit | 1 | `a07e1d713b5222cc84b85d41efb6932de3ae84a18f8abe96debe446dce6d071e` | 19 | 1240/1280 |
+| bandit | 2 | `7ee7c24a0725495154339d8a1c200cd9fb02aea00b2ae15368aa79a91641e515` | 19 | 1238/1280 |
+| bandit | 3 | `7d4c792c226c88a7635c47d7b7269b3b3068ace5900c502806a8143a7c37bc05` | 19 | 1239/1280 |
+| grid | 1 | `e6eb34103b89dc9f4fb7b5360f33462fcc8a4eb58a385c24a76d6bdbff321e9b` | 21 | 74/153 |
+| grid | 2 | `a80c7f57c2ad9c6a0b1b99913f9530ab5b61e1d31b978319a8f5ef838dafc6df` | 16 | 69/122 |
+| grid | 3 | `3e9b8149c029c433ceb379c461dd1bcb0e88fa9832fd41994fb84ecf6e9060e2` | 18 | 75/121 |
+
+Printed `battery_recognized 6/6` on stable and on 1.77.0.
+
+## 10. The 0.1.2 kills
+
+Kill text was frozen and not retuned.
+
+- **K1 original suite and goldens: HOLD.** The original named tests re-fired:
+  3 unit, 19 integration, and the original doctests. `src/golden.rs` sha256
+  stayed `52e10f55eba18b9ce785f55244ee3a61f72992b656958d5e258420ca23b37174`.
+  `tests/certificate.rs` sha256 stayed
+  `98e21fcb1604b6e0ff5022f361cd8a99eed74ea2228545d839e4d65dd6051441`.
+  Bandit seed-1 pins stayed 19 concepts, frozen 0, 1240/1280, root
+  `a07e1d71…`.
+- **K2 battery recognized: HOLD.** `battery_recognized 6/6`.
+- **K3 wrong-seed refused: HOLD.** `wrong_seed_refused 3/3`. The resealed
+  seed-2 document was refused by `verify()`. `verify_for` of the seed-1
+  certificate against bandit seed 2 was refused. Bandit seed 2 was recognized
+  as its own root, and that root is not the seed-1 root. Niche mismatch:
+  `wrong_niche_refused 1/1`.
+
+## 11. The 0.1.2 gates
+
+| gate | result |
+|---|---|
+| `cargo test --locked` stable | **29/29** — 3 unit, 4 battery, 19 certificate, 3 doctests |
+| `cargo +1.77.0 test --locked` | **29/29** |
+| `cargo +1.101.0 clippy --all-targets --locked -- -D warnings` | clean |
+| `cargo fmt --check` | clean |
+
+The original 0.1.1 suite was 24/24. The five added tests are the four battery
+tests and the second README doctest.
+
+## 12. What 0.1.2 does not claim
+
+[unverified] N6 cross-model voice. Out of scope and unverified.
+
+[unverified] Recognition instrument battery v2. It remains NOT-ACCEPTED.
+
+[design] Persistence of a life image. Not in this patch.
+
+[unverified] Nothing here is a claim about consciousness.

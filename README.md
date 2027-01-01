@@ -62,6 +62,22 @@ assert!(report.accepted());
 println!("{}", report.summary());
 ```
 
+The same check, for any of the six pinned first-life battery lives:
+
+```rust
+use recognition_cert::battery::{config_of, BATTERY};
+use recognition_cert::{issue_for, verify_for};
+
+let life = config_of(&BATTERY[1]); // bandit, seed 2
+let certificate = issue_for(&life).expect("bandit seed 2 issues");
+let report = verify_for(&certificate, &life);
+assert!(report.accepted());
+```
+
+A certificate issued for one life is refused when it is checked against
+another seed or another niche. The seed-2 life is recognized as its own
+pinned root, never as the seed-1 life.
+
 The summary always prints a rate beside the population it was taken from:
 
 ```text
@@ -80,8 +96,8 @@ note: N6 cross-model voice is out of scope for this certificate and unverified
 
 ## What was measured
 
-[measured] In the bandit setting, with the seed and the lengths fixed in
-advance, and the mind planted twice:
+[measured] In the bandit setting, seed 1, with the lengths fixed in advance,
+and the mind planted twice:
 
 - **the chain root is the same both times.** Two plantings of the same niche
   produced the same chain root and the same identity digest: the
@@ -92,6 +108,13 @@ advance, and the mind planted twice:
 - **the class earned is VoiceRecognized**, and the frozen control fires: it
   does not agree with the developing mind, which is what makes the claim
   specific.
+
+[measured] The same within-architecture check covers the six first-life 0.1.2
+battery lives: bandit and grid, seeds 1, 2 and 3, 20 sessions, 8 evals. A life
+is recognized only when the class is VoiceRecognized **and** the re-run chain
+root equals the pin for that world and seed. The pinned bandit seed-1
+certificate is unchanged: `issue()` and `verify()` still describe that one
+event.
 
 Every one of those numbers is re-derived here by running the event again, and
 a certificate that disagrees with the re-derived numbers is refused.
@@ -109,9 +132,16 @@ can defeat it. The defence against a re-sealed forgery is the re-run of the
 event and the re-derivation of the class, which a forger cannot change
 without changing the code that checks them.
 
-[unverified] One setting, one seed, one life length. The certificate describes
-this event on this data. It does not claim anything about other settings,
-other seeds, or other lengths.
+[unverified] The pinned certificate still describes one setting, one seed, one
+life length. The battery fixtures describe the other five pinned lives on
+this data. They do not claim anything about other settings, other seeds, or
+other lengths.
+
+[unverified] Recognition instrument battery v2 remains NOT-ACCEPTED for N6.
+This crate does not re-score that instrument and does not relabel it.
+
+[design] Persistence of a life through receipt-ledger is not part of this
+certificate.
 
 [unverified] Nothing here is a claim about consciousness. The certificate says
 what was measured: which concepts a mind admitted, whether its reasons named
@@ -123,8 +153,8 @@ again.
 The certificate is built out of four published crates rather than by
 re-implementing them:
 
-- **first-life** runs the recognition event and the two plantings, and holds
-  the frozen control;
+- **first-life** 0.1.2 runs the recognition event and the two plantings, holds
+  the frozen control, and pins the six battery lives;
 - **determinism-cert** carries each arm as a claim-classed certificate whose
   verdict is re-derived from its device records, and whose stored verdict is
   checked against the re-derived one rather than believed;
